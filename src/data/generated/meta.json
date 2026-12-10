@@ -1,18 +1,18 @@
 {
   "source": "dblegends.net (community database)",
-  "fetchedAt": "2026-12-07T18:00:06.104Z",
-  "builtAt": "2026-12-07T18:00:07.105Z",
+  "fetchedAt": "2026-12-10T21:43:25.724Z",
+  "builtAt": "2026-12-10T21:43:26.501Z",
   "counts": {
-    "characters": 719,
-    "equipment": 947,
-    "battleEquipment": 921,
+    "characters": 722,
+    "equipment": 949,
+    "battleEquipment": 923,
     "tags": 526
   },
   "parse": {
-    "zAbilityLevels": 4008,
-    "zAbilityLevelsFullyParsed": 3997,
+    "zAbilityLevels": 4028,
+    "zAbilityLevelsFullyParsed": 4017,
     "characterWarnings": 5,
-    "equipLinesParsed": 3913,
+    "equipLinesParsed": 3919,
     "equipLinesContextual": 496
   }
 }
