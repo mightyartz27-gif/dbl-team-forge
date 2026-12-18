@@ -150,7 +150,12 @@ export function StoreProvider({ data, origin, children }: { data: GameData; orig
 
   const [ruleset, setRulesetState] = useState<'standard' | 'rating'>(() => (data.pvp ? read('dbl.ruleset', 'standard') : 'standard'));
   const setRuleset = (r: 'standard' | 'rating') => { write('dbl.ruleset', r); setRulesetState(r); };
-  const [tierFilter, setTierFilter] = useState<Set<TierFilterKey>>(() => new Set(read<TierFilterKey[]>('dbl.tiers', DEFAULT_TIER_FILTER)));
+  const [tierFilter, setTierFilter] = useState<Set<TierFilterKey>>(() => {
+    const saved = new Set(read<TierFilterKey[]>('dbl.tiers', DEFAULT_TIER_FILTER));
+    // the FESTIVAL tier is new (Dec 2026): include it once for filters saved before it existed
+    if (!read('dbl.tiersFestival', false)) { saved.add('festival'); write('dbl.tiers', [...saved]); write('dbl.tiersFestival', true); }
+    return saved;
+  });
   const toggleTier = (t: TierFilterKey) => setTierFilter((s) => { const n = new Set(s); n.has(t) ? n.delete(t) : n.add(t); write('dbl.tiers', [...n]); return n; });
   const [llBand, setLlBandState] = useState<number>(() => read('dbl.llBand', 1));
   const setLlBand = (n: number) => { write('dbl.llBand', n); setLlBandState(n); };
