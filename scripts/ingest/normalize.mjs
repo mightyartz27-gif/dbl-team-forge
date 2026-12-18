@@ -3,6 +3,7 @@
 // confidence is kept as text and flagged, never guessed.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { listSignature } from './signature.mjs';
 
 const RAW = path.resolve('.cache/raw');
 const OUT = path.resolve('src/data/generated');
@@ -464,6 +465,8 @@ async function main() {
   await fs.writeFile(path.join(OUT, 'equipment.json'), JSON.stringify(equipment.filter((e) => e.battle)));
   await fs.writeFile(path.join(OUT, 'tags.json'), JSON.stringify(tags));
   await fs.writeFile(path.join(OUT, 'meta.json'), JSON.stringify(meta, null, 2));
+  // fingerprint of the list pages, used by the quick update check (scripts/ingest/check.mjs)
+  await fs.writeFile(path.join(OUT, 'source-signature.json'), JSON.stringify(listSignature(listHtml, eqListHtml), null, 2));
   console.log(JSON.stringify(meta, null, 2));
 }
 
