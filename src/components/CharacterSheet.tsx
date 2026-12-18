@@ -60,7 +60,7 @@ export function CharacterSheet() {
               <div className="mb-4 rounded-xl bg-panel p-3 text-sm">
                 <div className="font-semibold">Rating Match: {TIER_LABEL[t]}</div>
                 <div className="text-mute">
-                  {b ? `+${b.pre.dmg}% damage, +${b.pre.guard}% guard${b.pre.llBonus && c.lf ? ', plus the LL base-stat bonus' : ''}${c.zenkai ? `; after Zenkai +${b.post.dmg}% / +${b.post.guard}%` : ''}.` : "Not on the published list; check in game."}
+                  {t === 'unlisted' ? "Not on the published list; check in game." : !b ? 'No bonus listed for this tier this season.' : b ? `+${b.pre.dmg}% damage, +${b.pre.guard}% guard${b.pre.llBonus && c.lf ? ', plus the LL base-stat bonus' : ''}${c.zenkai ? `; after Zenkai +${b.post.dmg}% / +${b.post.guard}%` : ''}.` : "Not on the published list; check in game."}
                 </div>
               </div>
             );
