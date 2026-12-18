@@ -1,4 +1,5 @@
 import { CharacterSheet } from './components/CharacterSheet';
+import { NewDataBanner } from './components/UpdatePanel';
 import { BuildPage } from './pages/BuildPage';
 import { CharactersPage } from './pages/CharactersPage';
 import { ComparePage } from './pages/ComparePage';
@@ -19,6 +20,7 @@ export function App() {
   const { page, go } = useStore();
   return (
     <div className="min-h-screen">
+      <NewDataBanner />
       <header className="hidden border-b border-line md:block">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <button onClick={() => go('home')} className="font-display text-xl font-extrabold tracking-wide">DBL Team Forge</button>

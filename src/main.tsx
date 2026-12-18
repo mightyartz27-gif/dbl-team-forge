@@ -5,6 +5,9 @@ import type { GameData } from './data/types';
 import { loadGameData } from './data/source';
 import { StoreProvider } from './state/store';
 import './index.css';
+import { installDesktopScroll } from './lib/desktopScroll';
+
+installDesktopScroll();
 
 function Boot() {
   const [state, setState] = useState<{ data: GameData; origin: 'bundled' | 'supabase' } | null>(null);

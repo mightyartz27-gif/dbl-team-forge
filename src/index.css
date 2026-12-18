@@ -39,6 +39,15 @@ body { -webkit-tap-highlight-color: transparent; }
 .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 .scroll-x { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .scroll-x::-webkit-scrollbar { display: none; }
+/* computers (mouse/trackpad): show a thin scrollbar and a grab cursor; phones keep the clean swipe */
+@media (hover: hover) and (pointer: fine) {
+  .scroll-x { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; padding-bottom: 6px; cursor: grab; }
+  .scroll-x::-webkit-scrollbar { display: block; height: 8px; }
+  .scroll-x::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 8px; }
+  .scroll-x::-webkit-scrollbar-thumb:hover { background: var(--color-mute); }
+  .scroll-x::-webkit-scrollbar-track { background: transparent; }
+  .scroll-x button, .scroll-x a, .scroll-x input, .scroll-x select { cursor: pointer; }
+}
 .snap-x-cards { scroll-snap-type: x mandatory; }
 .snap-x-cards > * { scroll-snap-align: start; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
