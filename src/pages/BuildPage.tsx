@@ -4,7 +4,7 @@ import { CharacterPicker } from '../components/CharacterPicker';
 import { TeamCard } from '../components/TeamCard';
 import { Button, Chip, Section } from '../components/ui';
 import { PRIORITIES, attackType, type Priority } from '../engine/weights';
-import { TIERS, TIER_LABEL, tierKey, type TierFilterKey } from '../engine/pvp';
+import { activeTiers, TIER_LABEL, tierKey, type TierFilterKey } from '../engine/pvp';
 import { TierBadge } from '../components/TierBadge';
 import { RARITY_CHIPS } from '../components/CharacterPicker';
 import { ScanOptions } from '../components/ScanOptions';
@@ -113,7 +113,7 @@ export function BuildPage() {
             Tier bonuses are counted in every stat. Fighters come only from the tiers you pick; the bench is still chosen for its Z Abilities, because tier bonuses apply only while fighting.
           </p>
           <div className="mb-3 flex flex-wrap gap-2">
-            {([...TIERS, 'unlisted'] as TierFilterKey[]).map((t) => {
+            {([...activeTiers(pvp), 'unlisted'] as TierFilterKey[]).map((t) => {
               const n = pool.filter((id) => tierKey(db, id) === t).length;
               const b = t !== 'unlisted' ? pvp.bonus[t]?.pre : null;
               return (
