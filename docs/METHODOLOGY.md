@@ -32,6 +32,9 @@ Mechanics follow the rules documented by DBL Optimizer's public guides (Z Abilit
 - Effective defense combines DEF with Damage Guard multiplicatively — an approximation, since the exact in-game formula isn't published.
 - Stats reward high tier bonuses, but kit quality (cards, disruption, counters) isn't quantifiable: lock trusted units or filter fighter rarity.
 
+- Seasonal tiers such as **FESTIVAL** (Dec 2026: +300% damage, +280% guard, same before and after Zenkai) exist only in some seasons. The app shows and uses whatever tiers the current notice contains; when a seasonal tier is gone, it disappears from the filters and nobody is in it. A merged bonus cell means the same bonus before and after Zenkai.
+- If a tier notice is found but can't be read, the importer keeps the previous tiers and raises a visible warning on the GitHub run.
+
 ## Not calculated (listed separately)
 Power Resonance (triggers at battle start), battle traits (counters, cover changes…), card-draw and Arts-cost effects, and any ability text the parser couldn't read with confidence (0.3% of Z Ability levels in the Sept 2026 database).
 
