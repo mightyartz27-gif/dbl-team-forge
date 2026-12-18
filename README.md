@@ -54,6 +54,13 @@ The UI never touches raw data; new characters and equipment arrive through inges
 
 Supabase and Netlify are optional (see below).
 
+## Keeping data current
+
+- **Every 3 hours** a quick check reads two list pages on dblegends.net. If a character or equipment piece was added, or a character got a Zenkai Awakening, it downloads everything, tests it and redeploys the site.
+- **Monday and Thursday** a full refresh also catches edited ability text.
+- **Update now**: the button at the bottom of the Home page starts a full refresh and follows it until the new version is live. By default it opens GitHub's *Run workflow* page; optionally save a fine-grained key (this repo only, Actions: read & write) in your own browser for one tap.
+- The site is only redeployed when the data really changed.
+
 ## Run locally
 
 ```bash
