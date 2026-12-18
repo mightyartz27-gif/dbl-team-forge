@@ -18,7 +18,11 @@ async function get(url) {
   return res.ok ? res.text() : null;
 }
 
-const TIER_KEYS = { Featured: 'featured', 'Tier Z': 'Z', 'Tier S': 'S', 'Tier A': 'A', 'Tier B': 'B', 'Tier C': 'C' };
+// Tier names as written in the official notice (case-insensitive). FESTIVAL appeared in December 2026.
+const TIER_KEYS = { festival: 'festival', featured: 'featured', 'tier z': 'Z', 'tier s': 'S', 'tier a': 'A', 'tier b': 'B', 'tier c': 'C' };
+const tierKey = (name) => TIER_KEYS[name.toLowerCase().replace(/\s+/g, ' ').trim()];
+/** GitHub Actions shows this as a yellow warning on the run, so a silent failure can't happen again. */
+const warn = (msg) => console.log(process.env.GITHUB_ACTIONS ? `::warning title=PvP tier list::${msg}` : `WARNING: ${msg}`);
 
 export function parseTierPost(html, url) {
   if (!/Rating Match Tier List/i.test(html)) return null;
@@ -31,10 +35,13 @@ export function parseTierPost(html, url) {
   const list = html.slice(listStart, bonusStart);
 
   const headers = {};
-  for (const m of list.matchAll(/<tr class="Cl_(\d+)[^"]*"[^>]*><td colspan="4" class="tierHeader">([\s\S]*?)<\/td><\/tr>/g)) headers[m[1]] = TIER_KEYS[decode(m[2])];
+  // header cells may carry extra attributes (a style was added in Dec 2026)
+  for (const m of list.matchAll(/<tr class="Cl_(\d+)[^"]*"[^>]*>\s*<td[^>]*class="tierHeader"[^>]*>([\s\S]*?)<\/td>\s*<\/tr>/g)) headers[m[1]] = tierKey(decode(m[2]));
   const tiers = {};
-  for (const m of list.matchAll(/<tr class="tierCl_(\d+)">([\s\S]*?)<\/tr>/g)) {
+  const unknownHeaders = new Set();
+  for (const m of list.matchAll(/<tr class="tierCl_(\d+)"[^>]*>([\s\S]*?)<\/tr>/g)) {
     const tier = headers[m[1]];
+    if (!tier && !unknownHeaders.has(m[1])) { unknownHeaders.add(m[1]); }
     const code = (m[2].match(/>\s*(DBL[^<\s]+)\s*</) || [])[1];
     if (tier && code) tiers[code.toUpperCase()] = tier;
   }
@@ -42,11 +49,14 @@ export function parseTierPost(html, url) {
   const bonusHtml = html.slice(bonusStart, html.indexOf('</table>', bonusStart));
   const pct = (txt, label) => { const m = txt.match(new RegExp(label + '[^+]*\\+(\\d+(?:\\.\\d+)?)\\s*[％%]')); return m ? +m[1] : 0; };
   const bonus = {};
-  for (const row of bonusHtml.matchAll(/<tr><td>([\s\S]*?)<\/td>\s*<td>([\s\S]*?)<\/td>\s*<td>([\s\S]*?)<\/td>\s*<\/tr>/g)) {
-    const tier = TIER_KEYS[decode(row[1])];
-    if (!tier) continue;
-    const side = (h) => ({ dmg: pct(h, 'Inflicted Damage UP'), guard: pct(h, 'Damage Guard UP'), llBonus: /LEGENDS LIMITED-Exclusive Bonus/i.test(h) });
-    bonus[tier] = { pre: side(row[2]), post: side(row[3]) };
+  const side = (h) => ({ dmg: pct(h, 'Inflicted Damage UP'), guard: pct(h, 'Damage Guard UP'), llBonus: /LEGENDS LIMITED-Exclusive Bonus/i.test(h) });
+  for (const row of bonusHtml.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const cells = [...row[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1]);
+    if (cells.length < 2) continue; // header row
+    const tier = tierKey(decode(cells[0]));
+    if (!tier) { warn(`unknown tier "${decode(cells[0])}" in the bonus table`); continue; }
+    // one merged cell (colspan) = the same bonus before and after Zenkai Awakening
+    bonus[tier] = { pre: side(cells[1]), post: side(cells[2] ?? cells[1]) };
   }
 
   const llStart = html.indexOf('LEGENDS LIMITED-Exclusive Bonus</h1>');
@@ -58,7 +68,11 @@ export function parseTierPost(html, url) {
       if (v) llBands.push({ stars: decode(r[1]), value: +v[1] });
     }
   }
-  if (Object.keys(tiers).length < 50 || Object.keys(bonus).length < 5) return null; // looks wrong: keep previous data
+  if (unknownHeaders.size) warn(`tier groups ${[...unknownHeaders].join(', ')} have an unknown name and were skipped`);
+  if (Object.keys(tiers).length < 50 || Object.keys(bonus).length < 5) { // looks wrong: keep previous data, but say so
+    warn(`${url} looks like a tier list but could not be read (${Object.keys(tiers).length} cards, ${Object.keys(bonus).length} tiers). The page layout probably changed; previous tiers kept.`);
+    return null;
+  }
   return { source: 'Official Rating Match tier notice (via dblegends.net)', url, title, seasonStart: start, seasons, fetchedAt: new Date().toISOString(), bonus, llBands, tiers };
 }
 
