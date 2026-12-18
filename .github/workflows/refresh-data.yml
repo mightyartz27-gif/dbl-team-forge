@@ -1,36 +1,81 @@
 name: Refresh game data
 
+# Three ways this runs:
+#  - every 3 hours: a quick check (2 list pages). Only if something changed (new character,
+#    new equipment, a Zenkai Awakening…) does it download everything and update the site.
+#  - Monday and Thursday: a full refresh, which also catches edited ability text.
+#  - on demand: the "Update now" button in the site, or Actions → Refresh game data → Run workflow.
 on:
   schedule:
-    - cron: "0 6 * * 1,4"   # Monday and Thursday, after typical DBL release windows
-  workflow_dispatch: {}
+    - cron: "0 6 * * 1,4"    # full refresh
+    - cron: "40 */3 * * *"   # quick event check
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = download everything; check = only if the site changed"
+        type: choice
+        options: [full, check]
+        default: full
 
 permissions:
   contents: write
+  actions: write   # to start the site deploy after a data change
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode != 'check') || github.event.schedule == '0 6 * * 1,4' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - run: npm ci
+
+      - name: Quick check for new characters and equipment
+        id: check
+        if: env.FULL != 'true'
+        run: node scripts/ingest/check.mjs
+
       - name: Download and normalize from dblegends.net
-        run: npm run ingest:refresh
-      - name: Engine tests on the new data
-        run: npm test
+        id: import
+        if: env.FULL == 'true' || steps.check.outputs.changed == 'true'
+        run: |
+          npm ci
+          npm run ingest:refresh
+          npm test
+          echo "ran=true" >> "$GITHUB_OUTPUT"
+
+      - name: PvP tier list (cheap, every run)
+        if: steps.import.outputs.ran != 'true'
+        run: node scripts/ingest/tiers.mjs
+
       - name: Sync to Supabase (optional, skipped without secrets)
-        if: ${{ env.SUPABASE_URL != '' }}
+        if: env.SUPABASE_URL != '' && steps.import.outputs.ran == 'true'
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: npm run db:sync
-      - name: Commit snapshot (the Pages deploy runs after this workflow)
+
+      - name: Commit and deploy, only if the data really changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
           git add src/data/generated
-          if ! git diff --cached --quiet; then git commit -m "data: refresh $(date -u +%Y-%m-%d)"; git push; fi
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          # meta.json only holds timestamps: without any other change, there is nothing new to publish
+          if git diff --cached --quiet -- src/data/generated ':(exclude)src/data/generated/meta.json'; then
+            git reset -q
+            git checkout -- src/data/generated/meta.json 2>/dev/null || true
+            echo "No new game data."
+            echo "### No new game data" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -m "data: refresh $(date -u '+%Y-%m-%d %H:%M')"
+          git push
+          gh workflow run deploy-pages.yml --ref main
+          echo "### New game data published, site deploy started" >> "$GITHUB_STEP_SUMMARY"

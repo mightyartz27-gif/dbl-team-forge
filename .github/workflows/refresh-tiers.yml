@@ -10,13 +10,14 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to start the site deploy after a change
 
 jobs:
   tiers:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: node scripts/ingest/tiers.mjs
       - name: Refresh character data if the tier list mentions new characters
@@ -28,9 +29,15 @@ jobs:
             node scripts/ingest/normalize.mjs
             npm test
           fi
-      - name: Commit if anything changed (the Pages deploy runs after this workflow)
+      - name: Commit and deploy if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
           git add src/data/generated
-          if ! git diff --cached --quiet; then git commit -m "pvp: tier list update $(date -u +%Y-%m-%d)"; git push; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "pvp: tier list update $(date -u +%Y-%m-%d)"
+            git push
+            gh workflow run deploy-pages.yml --ref main
+          fi
