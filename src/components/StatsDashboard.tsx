@@ -34,7 +34,7 @@ export function StatsDashboard({ team, ev }: { team: Team; ev: TeamEval }) {
           );
         })}
       </div>
-      <div className="scroll-x -mx-4 px-4">
+      <div className="scroll-x -mx-4 px-4" data-wheel="native">
         <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr className="text-left text-mute">
