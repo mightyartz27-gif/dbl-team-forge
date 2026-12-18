@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CharAvatar } from '../components/CharAvatar';
+import { UpdateButton } from '../components/UpdatePanel';
 import { emptyFilter, searchChars } from '../lib/search';
 import { useStore } from '../state/store';
 
@@ -69,10 +70,13 @@ export function HomePage() {
         </button>
       </div>
 
-      <p className="mt-10 text-xs text-mute">
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-xs text-mute">
         Database updated {updated}: {meta.counts.characters} characters, {meta.counts.battleEquipment} battle equipment pieces. Data from the dblegends.net community database{origin === 'supabase' ? ', served from Supabase' : ''}.
         Unofficial fan tool, not affiliated with Bandai Namco.
       </p>
+        <UpdateButton />
+      </div>
     </div>
   );
 }

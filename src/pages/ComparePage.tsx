@@ -27,7 +27,7 @@ export function ComparePage() {
     <div className="pt-4">
       <h1 className="font-display text-3xl font-extrabold">Compare teams</h1>
       <p className="mb-4 text-sm text-mute">Best value in each row is highlighted. Stats are averages over the three fighters. Scroll sideways on phones.</p>
-      <div className="scroll-x -mx-4 px-4">
+      <div className="scroll-x -mx-4 px-4" data-wheel="native">
         <table className="min-w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
